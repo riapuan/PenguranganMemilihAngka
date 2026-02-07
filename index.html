@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Quest: Logika Pengurangan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fefce8;
+            background-image: radial-gradient(#fde047 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        .game-card {
+            background: white;
+            border-radius: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            padding: 40px;
+            border: 8px solid #fef9c3;
+            position: relative;
+        }
+        .choices-container {
+            background: #fffbeb;
+            border: 4px dashed #f59e0b;
+            border-radius: 2rem;
+            padding: 25px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .choice-btn {
+            background: white;
+            border: 3px solid #fef3c7;
+            border-radius: 1.5rem;
+            padding: 18px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #b45309;
+            box-shadow: 0 6px 0 #fef3c7;
+        }
+        .choice-btn:hover {
+            transform: translateY(-3px);
+            border-color: #f59e0b;
+            box-shadow: 0 9px 0 #fef3c7;
+        }
+        .choice-btn.selected {
+            background: #f59e0b;
+            color: white;
+            border-color: #d97706;
+            box-shadow: 0 4px 0 #d97706;
+            transform: translateY(2px);
+        }
+        .equation-box {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #451a03;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 40px 0;
+        }
+        .slot {
+            width: 110px;
+            height: 80px;
+            border: 4px solid #f59e0b;
+            background: #fffcf0;
+            border-radius: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #d97706;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .slot.active {
+            border-color: #ea580c;
+            background: white;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+        }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .btn-nav {
+            padding: 10px 20px;
+            border-radius: 1rem;
+            font-weight: 700;
+            color: #92400e;
+            transition: all 0.2s;
+        }
+        .btn-nav:hover:not(:disabled) {
+            background: #fef3c7;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="game-card">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <button onclick="changeLang()" class="bg-amber-100 text-amber-800 px-4 py-2 rounded-xl font-bold text-xs border border-amber-200 transition">
+                <span id="lang-btn">English / Indonesia</span>
+            </button>
+            <div id="lvl-tag" class="bg-amber-500 text-white px-5 py-1.5 rounded-full font-bold title-font text-sm">
+                LEVEL 1 / 35
+            </div>
+            <div id="score-tag" class="font-bold text-amber-700">Skor: 0</div>
+        </div>
+
+        <!-- Target Info -->
+        <div class="text-center mb-8">
+            <p id="instruct" class="text-slate-600 font-bold mb-2">Pilih dua angka yang hasil pengurangannya adalah:</p>
+            <div class="inline-block bg-orange-100 text-orange-600 px-8 py-3 rounded-2xl title-font text-4xl shadow-inner" id="target-display">
+                15
+            </div>
+        </div>
+
+        <!-- The Choice Box (4 Options) -->
+        <div id="choice-grid" class="choices-container">
+            <!-- Rendered by JS -->
+        </div>
+
+        <!-- Equation -->
+        <div class="equation-box">
+            <div id="slot1" class="slot active" onclick="setFocus(1)">?</div>
+            <span>−</span>
+            <div id="slot2" class="slot" onclick="setFocus(2)">?</div>
+            <span>=</span>
+            <span id="res-target" class="text-orange-600">15</span>
+        </div>
+
+        <div id="feedback" class="text-center h-8 mb-6 font-bold text-lg"></div>
+
+        <!-- Action -->
+        <button onclick="verify()" class="w-full bg-amber-500 hover:bg-amber-600 text-white title-font text-2xl py-5 rounded-3xl shadow-lg transition active:scale-95 mb-8">
+            SUBMIT
+        </button>
+
+        <!-- Footer -->
+        <div class="flex justify-between items-center pt-6 border-t border-amber-50">
+            <button id="prev-btn" onclick="navLevel(-1)" class="btn-nav flex items-center gap-2">
+                ⬅ <span id="lbl-prev">Sebelumnya</span>
+            </button>
+            <button id="next-btn" onclick="navLevel(1)" class="btn-nav flex items-center gap-2">
+                <span id="lbl-next">Selanjutnya</span> ➡
+            </button>
+        </div>
+
+        <!-- Win Overlay -->
+        <div id="win-screen" class="hidden absolute inset-0 bg-white rounded-[3rem] z-20 flex flex-col items-center justify-center text-center p-10">
+            <div class="text-9xl mb-6">⭐</div>
+            <h1 class="title-font text-4xl text-amber-600 mb-2" id="win-title">Hebat Sekali!</h1>
+            <p class="text-slate-500 text-xl mb-10" id="win-desc">Kamu telah menyelesaikan semua tantangan!</p>
+            <button onclick="location.reload()" class="bg-amber-500 text-white title-font px-10 py-4 rounded-2xl text-xl shadow-xl">MAIN LAGI</button>
+        </div>
+    </div>
+
+    <script>
+        let curLang = 'id';
+        let curLevel = 1;
+        let score = 0;
+        let focusSlot = 1;
+        let s1Val = null;
+        let s2Val = null;
+        let questions = [];
+
+        const uiText = {
+            id: {
+                instruct: "Pilih dua angka yang hasil pengurangannya adalah:",
+                prev: "Sebelumnya",
+                next: "Selanjutnya",
+                correct: "Jawaban Tepat! 🌟",
+                wrong: "Hasilnya salah, coba lagi! ❌",
+                score: "Skor",
+                winTitle: "Hebat Sekali!",
+                winDesc: "Kamu telah menyelesaikan semua 35 tantangan!",
+                empty: "Pilih kedua angka dulu!"
+            },
+            en: {
+                instruct: "Choose two numbers that result in this subtraction:",
+                prev: "Previous",
+                next: "Next",
+                correct: "That's Correct! 🌟",
+                wrong: "Wrong result, try again! ❌",
+                score: "Score",
+                winTitle: "Great Job!",
+                winDesc: "You have completed all 35 challenges!",
+                empty: "Select both numbers first!"
+            }
+        };
+
+        function initData() {
+            for (let i = 1; i <= 35; i++) {
+                let a, b, target;
+                if (i <= 12) { // Level Sedang
+                    target = Math.floor(Math.random() * 50) + 10;
+                    b = Math.floor(Math.random() * 40) + 5;
+                } else if (i <= 25) { // Level Sulit
+                    target = Math.floor(Math.random() * 200) + 50;
+                    b = Math.floor(Math.random() * 150) + 20;
+                } else { // Level Expert
+                    target = Math.floor(Math.random() * 1500) + 500;
+                    b = Math.floor(Math.random() * 1000) + 100;
+                }
+                a = b + target;
+
+                let opts = [a, b];
+                while(opts.length < 4) {
+                    let f = Math.floor(Math.random() * (a + 100)) + 2;
+                    if (!opts.includes(f) && f !== target) opts.push(f);
+                }
+                questions.push({ target, opts: opts.sort(() => Math.random() - 0.5) });
+            }
+        }
+
+        function draw() {
+            const q = questions[curLevel - 1];
+            const t = uiText[curLang];
+
+            document.getElementById('instruct').innerText = t.instruct;
+            document.getElementById('target-display').innerText = q.target.toLocaleString('id-ID');
+            document.getElementById('res-target').innerText = q.target.toLocaleString('id-ID');
+            document.getElementById('lvl-tag').innerText = `LEVEL ${curLevel} / 35`;
+            document.getElementById('score-tag').innerText = `${t.score}: ${score}`;
+            document.getElementById('lbl-prev').innerText = t.prev;
+            document.getElementById('lbl-next').innerText = t.next;
+            document.getElementById('win-title').innerText = t.winTitle;
+            document.getElementById('win-desc').innerText = t.winDesc;
+            document.getElementById('feedback').innerText = "";
+
+            const grid = document.getElementById('choice-grid');
+            grid.innerHTML = '';
+            q.opts.forEach(v => {
+                const btn = document.createElement('div');
+                const selected = (v === s1Val || v === s2Val);
+                btn.className = `choice-btn ${selected ? 'selected' : ''}`;
+                btn.innerText = v.toLocaleString('id-ID');
+                btn.onclick = () => handleChoice(v);
+                grid.appendChild(btn);
+            });
+
+            const sl1 = document.getElementById('slot1');
+            const sl2 = document.getElementById('slot2');
+            sl1.innerText = s1Val !== null ? s1Val.toLocaleString('id-ID') : '?';
+            sl2.innerText = s2Val !== null ? s2Val.toLocaleString('id-ID') : '?';
+            
+            sl1.className = `slot ${focusSlot === 1 ? 'active' : ''}`;
+            sl2.className = `slot ${focusSlot === 2 ? 'active' : ''}`;
+
+            document.getElementById('prev-btn').disabled = curLevel === 1;
+            document.getElementById('next-btn').disabled = curLevel === 35;
+        }
+
+        function handleChoice(val) {
+            if (focusSlot === 1) {
+                s1Val = val;
+                focusSlot = 2;
+            } else {
+                s2Val = val;
+                focusSlot = 1;
+            }
+            draw();
+        }
+
+        function setFocus(n) {
+            focusSlot = n;
+            if (n === 1) s1Val = null;
+            if (n === 2) s2Val = null;
+            draw();
+        }
+
+        function verify() {
+            const q = questions[curLevel - 1];
+            const t = uiText[curLang];
+            const fb = document.getElementById('feedback');
+
+            if (s1Val === null || s2Val === null) {
+                fb.innerText = t.empty;
+                fb.style.color = "#d97706";
+                return;
+            }
+
+            if (s1Val - s2Val === q.target) {
+                fb.innerText = t.correct;
+                fb.style.color = "#10b981";
+                score += 10;
+                setTimeout(() => {
+                    if (curLevel < 35) {
+                        curLevel++;
+                        s1Val = null;
+                        s2Val = null;
+                        focusSlot = 1;
+                        draw();
+                    } else {
+                        document.getElementById('win-screen').classList.remove('hidden');
+                    }
+                }, 1200);
+            } else {
+                fb.innerText = t.wrong;
+                fb.style.color = "#ef4444";
+                document.getElementById('app').classList.add('shake');
+                setTimeout(() => document.getElementById('app').classList.remove('shake'), 500);
+            }
+        }
+
+        function navLevel(d) {
+            curLevel += d;
+            s1Val = null;
+            s2Val = null;
+            focusSlot = 1;
+            draw();
+        }
+
+        function changeLang() {
+            curLang = curLang === 'id' ? 'en' : 'id';
+            draw();
+        }
+
+        initData();
+        draw();
+    </script>
+</body>
+</html>
